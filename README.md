@@ -10,6 +10,7 @@ It runs as a web console and a Slack bot that share one pricing engine, backed b
 
 > **All data is fictional.** Every company, person and number is synthetic. Defaults are anchored to public 2026 benchmarks, which are linked in the app and below.
 
+- **Desktop app (one download, runs offline):** [Mac (Apple silicon)](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-mac-arm64.dmg) · [Mac (Intel)](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-mac-x64.dmg) · [Windows](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-win-x64.exe) · [Linux](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-linux-x86_64.AppImage). Import your own customer book from a CSV; nothing leaves your computer. See [Desktop app](#desktop-app).
 - **Live demo (no install):** https://hithakishore-all.github.io/monetizeiq/
 - **2-minute captioned walkthrough:** [watch on Loom](https://www.loom.com/share/401e77a5f5c342a5a1ba42140e0c108e) (also in the repo: [docs/media/monetizeiq-walkthrough.mp4](docs/media/monetizeiq-walkthrough.mp4))
 
@@ -17,6 +18,7 @@ It runs as a web console and a Slack bot that share one pricing engine, backed b
 
 1. [Why this exists](#why-this-exists)
 2. [Try it in 2 minutes](#try-it-in-2-minutes)
+   - [Desktop app](#desktop-app)
 3. [Ways to run it](#ways-to-run-it)
 4. [Using the web console](#using-the-web-console)
 5. [Using the Slack bot](#using-the-slack-bot)
@@ -71,10 +73,38 @@ Open http://127.0.0.1:3000. Start with **Market map**, then open a card in **Sce
 
 No git? On the repo page choose **Code → Download ZIP**, unzip it, and run the last three commands from the `app` folder.
 
+## Desktop app
+
+The desktop app is the same engine and console, packaged so anyone can run it without Node, git or a database. It runs a private copy of the server on your computer (bound to 127.0.0.1) and never sends data anywhere.
+
+| | Download |
+| --- | --- |
+| Mac, Apple silicon (M1 and later) | [MonetizeIQ-mac-arm64.dmg](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-mac-arm64.dmg) |
+| Mac, Intel | [MonetizeIQ-mac-x64.dmg](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-mac-x64.dmg) |
+| Windows 10/11 | [MonetizeIQ-win-x64.exe](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-win-x64.exe) |
+| Linux | [MonetizeIQ-linux-x86_64.AppImage](https://github.com/hithakishore-all/monetizeiq/releases/latest/download/MonetizeIQ-linux-x86_64.AppImage) |
+
+**Run it on your own book.** The app opens on the fictional demo book. To use your customers instead:
+
+1. **File → Save CSV template…** and fill one row per customer: `id, category_id, name, segment, seats, tasks_per_month, success_rate, renews, usage_as_of, owner_id, data_flag`. `category_id` is one of the 12 AI categories (`support, field, revintel, sdr, it, claims, rcm, clinical, legal, ap, code, marketing`). `success_rate` is 0 to 1. Set `data_flag` to `missing` for accounts with no outcome signal (they show as unknown, never zero) or `stale` if usage data is old.
+2. **File → Import customer book (CSV)…** Every problem is listed with its row number; nothing is imported until the file is clean.
+3. Approvals and the audit log are saved in the app's data folder (**Help → Show data folder**) and survive restarts. **File → Use demo book** switches back.
+
+Outcome revenue for an imported book is modeled from each account's `success_rate`; the per-record outcome audit trail (outcome events) is not imported.
+
+**First launch.** These early builds are not yet signed by Apple or Microsoft, so your computer asks you to confirm once:
+
+- **Mac:** open the `.dmg`, drag MonetizeIQ to Applications and open it. When macOS says it can't verify the developer, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+- **Windows:** if SmartScreen appears, click **More info → Run anyway**.
+- **Linux:** `chmod +x MonetizeIQ-linux-x86_64.AppImage` and run it.
+
+**Building it yourself:** `cd desktop && npm install && npm start` runs it from source; `npm run dist` builds an installer for your platform into `desktop/dist`. Pushing a tag such as `v1.1.0` builds all three platforms in GitHub Actions ([.github/workflows/desktop-release.yml](.github/workflows/desktop-release.yml)) and publishes them on a Release, which is what the download links above point to.
+
 ## Ways to run it
 
 | Mode | Command (in `app/`) | Needs | Use it for |
 | --- | --- | --- | --- |
+| Desktop app | Download above, or `cd desktop && npm start` | Nothing (or Node to run from source) | Trying it on your own book, sharing with people who don't code |
 | Offline | `npm run offline` | Node only | Demos, trying it out, tests |
 | Offline + Slack | `npm run offline` with Slack tokens in `app/.env` | A Slack workspace where you can install apps | Showing the Slack flow without a database |
 | Live | `npm run db:setup` once, then `npm start` | Postgres 14+ | The real store: decisions and audit rows persist |
@@ -249,9 +279,11 @@ monetizeiq/
 │   ├── package.json, package-lock.json, .env.example, slack-manifest.yml, Makefile
 │   ├── fixtures/snapshot.json  generated offline data
 │   ├── public/                 web console (index.html) and the shared engine (engine.js)
-│   ├── src/                    index.js, config.js, server.js, service.js, slack.js, stores/
+│   ├── src/                    index.js, config.js, server.js, service.js, slack.js, book-import.js, stores/
 │   ├── scripts/                db-setup.js, video/ (walkthrough recorder)
-│   └── test/smoke.test.js
+│   └── test/                   smoke.test.js, desktop.test.js
+├── desktop/                    Electron shell: main.js, menu.js, build/icon.png, scripts/ (sync-app, after-pack)
+├── .github/workflows/          desktop-release.yml (builds and publishes the installers)
 └── docs/
     ├── SETUP_POSTGRES.md, SETUP_SLACK.md, ARCHITECTURE.md, TROUBLESHOOTING.md
     ├── screenshots/
@@ -261,6 +293,7 @@ monetizeiq/
 ## Security and data handling
 
 - All data is synthetic. Emails use the reserved `.example` domain.
+- The desktop app keeps an imported book and its decisions only in the app's data folder on your computer; its server listens on 127.0.0.1 and makes no outbound requests. Links open in your normal browser.
 - No secrets live in the repo. `app/.env` is git-ignored; you paste tokens into it yourself.
 - The app's database role (`monetizeiq_app`) can read the catalog and governed views and can only insert decisions and audit rows. It cannot change accounts or outcome events.
 - Outcome events are append-only; a dispute is a new line, not an edit.

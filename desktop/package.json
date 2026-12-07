@@ -1,0 +1,85 @@
+{
+  "name": "monetizeiq-desktop",
+  "productName": "MonetizeIQ",
+  "version": "1.1.0",
+  "description": "MonetizeIQ desktop app: price the work, not the seat. Runs fully on your computer.",
+  "author": "Hitha Kishore",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/hithakishore-all/monetizeiq",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "sync": "node scripts/sync-app.js",
+    "start": "npm run sync && electron .",
+    "dist": "npm run sync && electron-builder --publish never",
+    "test": "npm run sync && node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "io.github.hithakishore-all.monetizeiq",
+    "productName": "MonetizeIQ",
+    "artifactName": "MonetizeIQ-${os}-${arch}.${ext}",
+    "files": [
+      "main.js",
+      "menu.js",
+      "server/**",
+      "package.json",
+      "!**/*.map"
+    ],
+    "afterPack": "scripts/after-pack.js",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.business",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Office"
+    },
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hithakishore-all/monetizeiq.git"
+  },
+  "desktopName": "monetizeiq.desktop"
+}
