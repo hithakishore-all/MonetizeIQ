@@ -1,5 +1,7 @@
 # MonetizeIQ
 
+> **© 2026 Hitha Kishore. All rights reserved.** Shared for portfolio viewing only. No copying, reuse or derivative work without written permission. See [LICENSE](LICENSE).
+
 **Price the work, not the seat.**
 
 MonetizeIQ is a pricing decision cockpit for AI and SaaS companies moving customers from seat pricing to credit, hybrid and outcome pricing. For one book of customers it shows what each model does to revenue, gross margin, AI token cost, forecast confidence and every customer's bill. It also says which workflows are ready for outcome pricing at all, and it refuses to recommend outcome pricing where the result can't be credited to the AI.
@@ -290,4 +292,4 @@ Full tables: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## License
 
-[Apache License 2.0](LICENSE).
+© 2026 Hitha Kishore. All rights reserved. This repository is shared for portfolio viewing only; no permission is granted to copy, modify, distribute or use it without written consent. See [LICENSE](LICENSE). Versions published before December 7, 2026 were released under Apache 2.0.
