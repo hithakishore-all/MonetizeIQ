@@ -14,7 +14,7 @@ function createApp(service, opts) {
 
   app.get('/api/health', wrap(async (req, res) => {
     await store.ping();
-    res.json({ ok: true, name: 'MonetizeIQ', version: pkg.version, mode: store.mode, slack: !!(opts && opts.slackEnabled), demoToday: (await store.config()).demoToday });
+    res.json({ ok: true, name: 'MonetizeIQ', version: pkg.version, mode: store.mode, dataset: store.dataset || { kind: 'database', label: 'Postgres' }, slack: !!(opts && opts.slackEnabled), demoToday: (await store.config()).demoToday });
   }));
   app.get('/api/catalog', wrap(async (req, res) => res.json(await store.catalog())));
   app.get('/api/owners', wrap(async (req, res) => res.json(await store.owners())));

@@ -18,7 +18,7 @@ async function start(overrides) {
   if (!cfg.quiet) warnings.forEach(w => console.warn('[monetizeiq] ' + w));
 
   const store = cfg.mode === 'offline'
-    ? require('./stores/offline').createOfflineStore(cfg.fixture)
+    ? require('./stores/offline').createOfflineStore(cfg.fixture, { persistPath: cfg.persistPath })
     : require('./stores/postgres').createPostgresStore(cfg.databaseUrl);
   try { await store.ping(); await store.catalog(); }
   catch (e) {

@@ -381,7 +381,7 @@ async function load(){
   FAM=cat.families;METERS=cat.meters;CATS=cat.categories;PRICING=cat.pricing;OWNERS=owners;
   SCEN=cat.scenarios.map(x=>Object.assign({c:x.color},x));
   accounts.forEach(a=>{a.seg=a.segment;a.renew=a.renews;(BOOKS[a.categoryId]=BOOKS[a.categoryId]||[]).push(a);});
-  $('modepill').textContent=(health.mode==='live'?'Live · Postgres':'Offline mode · fixtures')+(health.slack?' · Slack connected':'')+' · synthetic data';
+  $('modepill').textContent=(health.mode==='live'?'Live · Postgres':'Offline mode · fixtures')+(health.slack?' · Slack connected':'')+' · '+(health.dataset&&health.dataset.kind==='imported'?health.dataset.label:'synthetic data');
 }
 
 /* ---------- State ---------- */
@@ -476,6 +476,7 @@ function renderDetail(){
 function segBtns(el,items,key,withDot){el.innerHTML=items.map(it=>`<button type="button" data-v="${it.id}" aria-pressed="${S[key]===it.id}" style="--mc:${col(it.id)}">${withDot?`<span class="dot" style="background:${S[key]===it.id?'#fff':col(it.id)}"></span>`:''}${it.n}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;segBtns(el,items,key,withDot);render();};}
 function setCat(id,keepSel){
+  if(!book(byId(id)).length){const f=CATS.find(c=>book(c).length);if(f)id=f.id;}
   S.cat=id;const C=C_();S.price=C.price;S.win=C.win;S.shift=0;S.ktokMult=1;S.tokp=3;S.cmode='action';
   $('cat').value=id;
   const pr=$('price');pr.min=C.pmin;pr.max=C.pmax;pr.step=C.pstep;pr.value=S.price;$('price-l').textContent='Price per '+C.unit;
@@ -570,7 +571,7 @@ function renderHeat(){
   $('heat').innerHTML=h;
 }
 function renderAccount(){
-  const C=C_(),a=book(C).find(x=>x.id===S.sel),c=calc(a,C,P_());
+  const C=C_(),a=book(C).find(x=>x.id===S.sel);if(!a){$('acct').innerHTML='';return;}const c=calc(a,C,P_());
   const bills=MODELS.map(x=>({m:x.id,v:c.rev[x.id],cust:c.rev[x.id]==null?null:c.rev[x.id]+(x.id==='credit'?c.custTok:0)}));const mxb=Math.max(...bills.map(b=>b.cust||0));
   const evs=EVCACHE[a.id]||null;if(!evs)api(`/api/accounts/${encodeURIComponent(a.id)}/events`).then(x=>{EVCACHE[a.id]=x;if(S.sel===a.id)renderAccount();}).catch(()=>{});
   const stl={verified:['Verified · billed','good'],excluded:[C.exclReason,'warn'],disputed:['Disputed: '+C.disputeReason.toLowerCase(),'crit'],pending:['In verification window','muted'],no_signal:['No outcome signal','muted']};
@@ -695,7 +696,8 @@ function openScen(n){const s=SCEN.find(x=>x.n===n);setCat(s.cat);const a=book(by
 
 /* ---------- Wire up ---------- */
 load().then(()=>{
-const opts=CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('cat').innerHTML=opts;$('labcat').innerHTML=opts;
+const optsOf=L=>L.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');const HAS=CATS.filter(c=>book(c).length);
+$('cat').innerHTML=optsOf(HAS.length?HAS:CATS);$('labcat').innerHTML=optsOf(CATS);
 $('cat').onchange=e=>{setCat(e.target.value);render();};
 $('labcat').onchange=e=>{S.labCat=e.target.value;renderLab();};
 segBtns($('model'),MODELS,'model',true);segBtns($('segf'),SEGS,'seg');
