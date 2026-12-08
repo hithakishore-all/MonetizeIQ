@@ -1,12 +1,32 @@
 {
-  "version": 1,
+  "version": 2,
   "demoToday": "2026-11-18",
   "pricing": {
     "creditPerAction": 0.1,
     "byokPerAction": 0.03,
     "defaultTokenPrice": 3,
     "staleDays": 45,
-    "readinessGate": 60
+    "readinessGate": 60,
+    "hourPrice": 3,
+    "speedModes": {
+      "fast": 0.6,
+      "balanced": 1,
+      "smart": 1.8
+    },
+    "allowance": {
+      "userPrice": 20,
+      "inclHours": 8,
+      "platformFee": 250,
+      "limitPct": 100
+    },
+    "anchors": [
+      {
+        "name": "Amazon Quick",
+        "what": "Seats with pooled agent hours: $20 or $40 per user plus $250 per account a month, 8 or 18 agent hours per user, $3 per extra agent hour metered per second, admin spend limits",
+        "url": "https://aws.amazon.com/quick/pricing/",
+        "asOf": "2026-12-08"
+      }
+    ]
   },
   "families": {
     "cx": {
@@ -40,7 +60,7 @@
       "n": "Effort",
       "c": "var(--m-effort)",
       "d": "Tokens, actions, agent hours. Always measurable; says nothing about value.",
-      "ex": "Credits, per action, token pass-through"
+      "ex": "Credits per action, agent hours, token pass-through"
     },
     {
       "id": "output",
@@ -159,7 +179,8 @@
         "attr": 100,
         "share": 15,
         "attrNote": "Event outcome: every resolution is verified, so attribution is 100%."
-      }
+      },
+      "mins": 1.5
     },
     {
       "id": "field",
@@ -288,7 +309,8 @@
         "attr": 70,
         "share": 12,
         "attrNote": "Lift outcome: savings are measured against a holdout of technicians, so only part is credited to the AI."
-      }
+      },
+      "mins": 4
     },
     {
       "id": "revintel",
@@ -417,7 +439,8 @@
         "attr": 50,
         "share": 10,
         "attrNote": "Lift outcome: half the win-rate gain is credited to the AI after the holdout comparison."
-      }
+      },
+      "mins": 6
     },
     {
       "id": "sdr",
@@ -513,7 +536,8 @@
         "attr": 90,
         "share": 15,
         "attrNote": "Event outcome: AE acceptance verifies each meeting; 10% held back for meetings that would have come inbound anyway."
-      }
+      },
+      "mins": 3
     },
     {
       "id": "it",
@@ -609,7 +633,8 @@
         "attr": 100,
         "share": 10,
         "attrNote": "Event outcome, verified per ticket."
-      }
+      },
+      "mins": 2
     },
     {
       "id": "claims",
@@ -705,7 +730,8 @@
         "attr": 90,
         "share": 12,
         "attrNote": "Event outcome; 10% held back for claims that were already simple."
-      }
+      },
+      "mins": 4
     },
     {
       "id": "rcm",
@@ -801,7 +827,8 @@
         "attr": 80,
         "share": 6,
         "attrNote": "Event outcome; uplift over the prior overturn rate is what is credited."
-      }
+      },
+      "mins": 5
     },
     {
       "id": "clinical",
@@ -898,7 +925,8 @@
         "attr": 85,
         "share": 10,
         "attrNote": "Output outcome: each signed note is counted; minutes saved are measured against a pre-launch time study."
-      }
+      },
+      "mins": 1.5
     },
     {
       "id": "legal",
@@ -995,7 +1023,8 @@
         "attr": 80,
         "share": 12,
         "attrNote": "Output outcome; hours saved come from matter time records against a baseline quarter."
-      }
+      },
+      "mins": 8
     },
     {
       "id": "ap",
@@ -1091,7 +1120,8 @@
         "attr": 100,
         "share": 10,
         "attrNote": "Event outcome, verified in the ERP journal."
-      }
+      },
+      "mins": 0.5
     },
     {
       "id": "code",
@@ -1187,7 +1217,8 @@
         "attr": 70,
         "share": 5,
         "attrNote": "Output outcome; 30% held back because engineers would have written some of this code anyway."
-      }
+      },
+      "mins": 12
     },
     {
       "id": "marketing",
@@ -1283,7 +1314,8 @@
         "attr": 40,
         "share": 15,
         "attrNote": "Lift outcome: only 40% of the measured lift is credited after the control comparison."
-      }
+      },
+      "mins": 3
     }
   ],
   "scenarios": [

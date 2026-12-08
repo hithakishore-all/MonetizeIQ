@@ -67,7 +67,7 @@ CREATE TABLE monetizeiq.decisions (
   id              bigserial PRIMARY KEY,
   idempotency_key text NOT NULL UNIQUE,
   account_id      text NOT NULL REFERENCES monetizeiq.accounts(id),
-  model           text NOT NULL CHECK (model IN ('seat', 'credit', 'hybrid', 'outcome')),
+  model           text NOT NULL CHECK (model IN ('seat', 'credit', 'hybrid', 'outcome', 'allowance')),
   approver_id     text NOT NULL REFERENCES monetizeiq.owners(id),
   inputs          jsonb NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now()

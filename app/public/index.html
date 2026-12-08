@@ -13,7 +13,7 @@
   /* Layout: a vivid gradient masthead with tabs; each tab is a grid of cards. Market map → cockpit → outcome lab → scenarios. */
   --bg:#F4F5FB; --surface:#FFFFFF; --sunken:#F1F2F9; --ink:#14152B; --muted:#5B5F7A; --faint:#8C90A8; --line:#E3E5F0;
   --c1:#FF5E5B; --c2:#E040A0; --c3:#7C3AED; --c4:#2563EB; --c5:#06B6D4; --c6:#10B981; --c7:#F59E0B; --c8:#84CC16;
-  --seat:#64748B; --credit:#0EA5C6; --hybrid:#F59E0B; --outcome:#D63AA6;
+  --seat:#64748B; --credit:#0EA5C6; --hybrid:#F59E0B; --outcome:#D63AA6; --allowance:#059669;
   --m-effort:#0EA5C6; --m-output:#65A30D; --m-event:#D63AA6; --m-lift:#F2542D;
   --gain:#2563EB; --loss:#F2542D; --good:#059669; --warn:#D97706; --crit:#DC2626;
   --display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
@@ -24,13 +24,13 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0C0D1A; --surface:#15172A; --sunken:#1C1F36; --ink:#EEF0FA; --muted:#A6AAC6; --faint:#7479A0; --line:#2A2E4D;
-  --seat:#94A3B8; --credit:#22D3EE; --hybrid:#FBBF24; --outcome:#F472D0;
+  --seat:#94A3B8; --credit:#22D3EE; --hybrid:#FBBF24; --outcome:#F472D0; --allowance:#34D399;
   --m-effort:#22D3EE; --m-output:#A3E635; --m-event:#F472D0; --m-lift:#FF7A59;
   --gain:#60A5FA; --loss:#FF7A59; --good:#34D399; --warn:#FBBF24; --crit:#F87171;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.8); color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#0C0D1A; --surface:#15172A; --sunken:#1C1F36; --ink:#EEF0FA; --muted:#A6AAC6; --faint:#7479A0; --line:#2A2E4D;
-  --seat:#94A3B8; --credit:#22D3EE; --hybrid:#FBBF24; --outcome:#F472D0;
+  --seat:#94A3B8; --credit:#22D3EE; --hybrid:#FBBF24; --outcome:#F472D0; --allowance:#34D399;
   --m-effort:#22D3EE; --m-output:#A3E635; --m-event:#F472D0; --m-lift:#FF7A59;
   --gain:#60A5FA; --loss:#FF7A59; --good:#34D399; --warn:#FBBF24; --crit:#F87171;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.8); color-scheme:dark;}
@@ -276,13 +276,22 @@ footer{font-size:12px;color:var(--muted);display:grid;gap:6px;max-width:1360px;m
       <div class="group-t" style="--gc:var(--m-effort)"><span class="dot" style="background:var(--m-effort)"></span>Agent workload</div>
       <div class="field" style="--rc:var(--m-effort)"><div class="field-row"><label for="ktok" class="lbl">Tokens per task</label><span class="num" id="ktok-v"></span></div><input type="range" id="ktok" min="0.25" max="3" step="0.05"></div>
       <div class="field" style="--rc:var(--m-effort)"><div class="field-row"><label for="tokp" class="lbl">Model cost, blended $ per 1M tokens</label><span class="num" id="tokp-v"></span></div><input type="range" id="tokp" min="0.25" max="15" step="0.25"></div>
+      <div class="field" style="--rc:var(--m-effort)"><div class="field-row"><label for="mins" class="lbl">Agent working minutes per task</label><span class="num" id="mins-v"></span></div><input type="range" id="mins" min="0.1" max="30" step="0.1"></div>
+      <div class="field"><span class="lbl" id="speed-l">Agent mode (faster modes burn agent hours more slowly)</span><div class="seg" id="speed" role="group" aria-labelledby="speed-l"></div></div>
       <div class="group-t" style="--gc:var(--credit)"><span class="dot" style="background:var(--credit)"></span>Credit terms</div>
       <div class="field"><span class="lbl" id="cmode-l">How credits are charged</span><div class="seg" id="cmode" role="group" aria-labelledby="cmode-l"></div></div>
       <div class="field" id="markup-f" style="--rc:var(--credit)"><div class="field-row"><label for="markup" class="lbl">Markup on token cost</label><span class="num" id="markup-v"></span></div><input type="range" id="markup" min="0" max="150" step="5"></div>
+      <div class="field" id="hourp-f" style="--rc:var(--allowance)"><div class="field-row"><label for="hourPrice" class="lbl">Price per agent hour (credits and allowance overage)</label><span class="num" id="hourPrice-v"></span></div><input type="range" id="hourPrice" min="0.5" max="12" step="0.25"></div>
       <div class="group-t" style="--gc:var(--outcome)"><span class="dot" style="background:var(--outcome)"></span>Outcome terms</div>
       <div class="field" style="--rc:var(--outcome)"><div class="field-row"><label for="price" class="lbl" id="price-l"></label><span class="num" id="price-v"></span></div><input type="range" id="price"></div>
       <div class="field" style="--rc:var(--outcome)"><div class="field-row"><label for="shift" class="lbl" id="shift-l"></label><span class="num" id="shift-v"></span></div><input type="range" id="shift"></div>
       <div class="field" style="--rc:var(--outcome)"><div class="field-row"><label for="win" class="lbl" id="win-l"></label><span class="num" id="win-v"></span></div><input type="range" id="win" min="0" step="1"></div>
+      <div class="group-t" style="--gc:var(--allowance)"><span class="dot" style="background:var(--allowance)"></span>Seat + allowance terms</div>
+      <div class="hint">Seats that include pooled agent hours, plus an account fee, overage per hour and an admin spend limit. Defaults follow <a href="https://aws.amazon.com/quick/pricing/">Amazon Quick's published plans</a> (Dec 2026), which price a horizontal workplace assistant; agents doing heavy customer work usually need a higher per-user fee or price per hour.</div>
+      <div class="field" style="--rc:var(--allowance)"><div class="field-row"><label for="userPrice" class="lbl">Per-user fee, monthly</label><span class="num" id="userPrice-v"></span></div><input type="range" id="userPrice" min="0" max="150" step="1"></div>
+      <div class="field" style="--rc:var(--allowance)"><div class="field-row"><label for="inclHours" class="lbl">Agent hours included per user, monthly</label><span class="num" id="inclHours-v"></span></div><input type="range" id="inclHours" min="0" max="60" step="1"></div>
+      <div class="field" style="--rc:var(--allowance)"><div class="field-row"><label for="platformFee" class="lbl">Platform fee per customer account, monthly</label><span class="num" id="platformFee-v"></span></div><input type="range" id="platformFee" min="0" max="2000" step="50"></div>
+      <div class="field" style="--rc:var(--allowance)"><div class="field-row"><label for="limitPct" class="lbl">Admin spend limit on overage (share of subscription)</label><span class="num" id="limitPct-v"></span></div><input type="range" id="limitPct" min="0" max="300" step="10"></div>
       <div class="group-t" style="--gc:var(--hybrid)"><span class="dot" style="background:var(--hybrid)"></span>Hybrid terms</div>
       <div class="field" style="--rc:var(--hybrid)"><div class="field-row"><label for="fee" class="lbl">Platform fee, share of today's seat bill (prepays outcomes)</label><span class="num" id="fee-v"></span></div><input type="range" id="fee" min="0" max="100" step="5"></div>
       <div class="field" style="--rc:var(--hybrid)"><div class="field-row"><label for="cap" class="lbl">Cap, multiple of today's seat bill</label><span class="num" id="cap-v"></span></div><input type="range" id="cap" min="1" max="5" step="0.25"></div>
@@ -354,12 +363,13 @@ footer{font-size:12px;color:var(--muted);display:grid;gap:6px;max-width:1360px;m
 </section>
 </main>
 <footer>
-  <div><strong>How the numbers work.</strong> Each category has 96 fictional accounts sized from public benchmarks. Cost to serve = tokens per task × model price + tool and infrastructure cost. Per-action credits are $0.10 per agent action; with the customer's own model key the vendor charges a $0.03 platform fee per action. Outcome revenue counts only verified, undisputed outcomes. Hybrid = the larger of the platform fee and outcome charges, capped. Accounts with missing outcome signals are excluded from totals and shown as unknown. Ask-the-pane answers are rule-based, not a live model. Accounts, outcome events, recommendations and approvals come from the MonetizeIQ API.</div>
-  <div>Price anchors: <a href="https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-pricing">Intercom Fin, $0.99 per outcome</a> · <a href="https://www.salesforce.com/blog/flex-credits/">Salesforce Flex Credits, $0.10 per action</a> · <a href="https://salestools.io/da/pricing">AI SDR, $75–$150 per qualified meeting</a> · <a href="https://coworker.ai/blog/gong-pricing">Gong AI credits, Jun 2026</a> · <a href="https://www.aquant.ai/solutions/drive-service-revenue">Aquant, $200–$1,000+ per avoidable dispatch</a> · <a href="https://legaltechnology.com/evenup-launches-ai-drafts-suite-smart-workflow-and-per-case-pricing-model/">EvenUp per-case pricing</a> · <a href="https://www.bain.com/it/insights/ai-pricing-a-reality-check-on-effort-usage-and-outcomes/">Bain AI pricing reality check</a></div>
+  <div><strong>How the numbers work.</strong> Each category has 96 fictional accounts sized from public benchmarks. Cost to serve = tokens per task × model price + tool and infrastructure cost. Per-action credits are $0.10 per agent action; with the customer's own model key the vendor charges a $0.03 platform fee per action. Outcome revenue counts only verified, undisputed outcomes. Hybrid = the larger of the platform fee and outcome charges, capped. Agent hours = tasks × working minutes × mode factor (Fast 0.6, Balanced 1, Smart 1.8; Quick doesn't publish its mode rates, so these are assumptions). Seat + allowance = per-user fee × users + account fee + overage hours × hourly price, up to the admin limit. Accounts with missing outcome signals are excluded from totals and shown as unknown. Ask-the-pane answers are rule-based, not a live model. Accounts, outcome events, recommendations and approvals come from the MonetizeIQ API.</div>
+  <div>Price anchors: <a href="https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-pricing">Intercom Fin, $0.99 per outcome</a> · <a href="https://www.salesforce.com/blog/flex-credits/">Salesforce Flex Credits, $0.10 per action</a> · <a href="https://salestools.io/da/pricing">AI SDR, $75–$150 per qualified meeting</a> · <a href="https://coworker.ai/blog/gong-pricing">Gong AI credits, Jun 2026</a> · <a href="https://www.aquant.ai/solutions/drive-service-revenue">Aquant, $200–$1,000+ per avoidable dispatch</a> · <a href="https://legaltechnology.com/evenup-launches-ai-drafts-suite-smart-workflow-and-per-case-pricing-model/">EvenUp per-case pricing</a> · <a href="https://aws.amazon.com/quick/pricing/">Amazon Quick, seats with pooled agent hours and $3 overage per hour</a> · <a href="https://www.bain.com/it/insights/ai-pricing-a-reality-check-on-effort-usage-and-outcomes/">Bain AI pricing reality check</a></div>
 </footer>
 <div id="tip" role="tooltip"></div>
 
 <script src="engine.js"></script>
+<script src="static-api.js"></script>
 <script>
 (function(){
 'use strict';
@@ -368,40 +378,32 @@ const fmtInt=n=>Math.round(n).toLocaleString('en-US');
 /* Catalog, scenarios and accounts come from the MonetizeIQ API (offline fixtures or Postgres). */
 let FAM={},METERS=[],CATS=[],SCEN=[],PRICING={},OWNERS=[];const BOOKS={};const EVCACHE={};
 const READY_LBL=['Outcome is binary','Attributable to the AI','Trusted system of record','Known quickly'];
-const MODELS=[{id:'seat',n:'Seat'},{id:'credit',n:'Credit'},{id:'hybrid',n:'Hybrid'},{id:'outcome',n:'Outcome'}];
-const CMODES=[{id:'action',n:'Per action'},{id:'pass',n:'Token pass-through'},{id:'byok',n:'Customer\u2019s own key'}];
+const MODELS=[{id:'seat',n:'Seat'},{id:'credit',n:'Credit'},{id:'hybrid',n:'Hybrid'},{id:'outcome',n:'Outcome'},{id:'allowance',n:'Seat + allowance'}];
+const CMODES=[{id:'action',n:'Per action'},{id:'hours',n:'Agent hours'},{id:'pass',n:'Token pass-through'},{id:'byok',n:'Customer\u2019s own key'}];
+const SPEEDS=[{id:'fast',n:'Fast'},{id:'balanced',n:'Balanced'},{id:'smart',n:'Smart'}];
 const SEGS=[{id:'all',n:'All'},{id:'Enterprise',n:'Enterprise'},{id:'Mid-market',n:'Mid-market'},{id:'SMB',n:'SMB'}];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function book(C){return BOOKS[C.id]||[];}
 function rng(seed){let t=seed>>>0;return function(){t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296;};}
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
-async function api(path,opts){const r=await fetch(path,opts);const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||('Request failed: '+r.status));e.status=r.status;e.code=j.error;throw e;}return j;}
+async function api(path,opts){if(window.MIQ_STATIC)return MIQStatic.request(path,opts);const r=await fetch(path,opts);const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||('Request failed: '+r.status));e.status=r.status;e.code=j.error;throw e;}return j;}
 async function load(){
   const [cat,owners,accounts,health]=await Promise.all([api('/api/catalog'),api('/api/owners'),api('/api/accounts'),api('/api/health')]);
   FAM=cat.families;METERS=cat.meters;CATS=cat.categories;PRICING=cat.pricing;OWNERS=owners;
   SCEN=cat.scenarios.map(x=>Object.assign({c:x.color},x));
   accounts.forEach(a=>{a.seg=a.segment;a.renew=a.renews;(BOOKS[a.categoryId]=BOOKS[a.categoryId]||[]).push(a);});
-  $('modepill').textContent=(health.mode==='live'?'Live · Postgres':'Offline mode · fixtures')+(health.slack?' · Slack connected':'')+' · synthetic data';
+  $('modepill').textContent=(health.mode==='live'?'Live · Postgres':health.mode==='static'?'In-browser demo · same engine as the app':'Offline mode · fixtures')+(health.slack?' · Slack connected':'')+' · synthetic data';
 }
 
 /* ---------- State ---------- */
-const S={tab:'map',cat:'support',model:'hybrid',seg:'all',cmode:'action',markup:30,tokp:3,ktokMult:1,price:.99,shift:0,win:7,fee:40,cap:2.5,sel:null,mapCat:'field',meterF:null,famF:null,labCat:'field',lab:{},scenNote:null};
+const S={tab:'map',cat:'support',model:'hybrid',seg:'all',cmode:'action',markup:30,tokp:3,ktokMult:1,price:.99,shift:0,win:7,fee:40,cap:2.5,mins:1.5,speed:'balanced',hourPrice:3,userPrice:20,inclHours:8,platformFee:250,limitPct:100,sel:null,mapCat:'field',meterF:null,famF:null,labCat:'field',lab:{},scenNote:null};
 const C_=()=>CATS.find(c=>c.id===S.cat);
 const byId=id=>CATS.find(c=>c.id===id);
 
 /* ---------- Pricing engine ---------- */
 const calc=(a,C,P)=>MIQ.calc(a,C,P,PRICING);
-function agg(P,seg,catId){
-  const C=catId?byId(catId):C_(), B=book(C).filter(a=>seg==='all'||a.seg===seg);
-  const T={rev:{seat:0,credit:0,hybrid:0,outcome:0},cost:{seat:0,credit:0,hybrid:0,outcome:0},tok:0,custTok:0,att:0,fee:0,hybVar:0,failed:0,rows:[],excluded:0};
-  B.forEach(a=>{const c=calc(a,C,P);T.rows.push({a,c});if(c.missing){T.excluded++;return;}
-    MODELS.forEach(m=>{T.rev[m.id]+=c.rev[m.id];T.cost[m.id]+=c.cost[m.id];});
-    T.tok+=c.tok;T.custTok+=c.custTok;T.att+=a.att;T.fee+=c.fee;T.hybVar+=Math.max(0,c.rev.hybrid-c.fee);T.failed+=c.failedCost;});
-  const cvOut=Math.sqrt(C.vol*C.vol+Math.pow(C.sd/C.s,2))*.6;
-  T.cv={seat:.02,credit:C.vol*.6,outcome:cvOut,hybrid:cvOut*(T.rev.hybrid?T.hybVar/T.rev.hybrid:0)+.01};
-  return T;
-}
-const P_=()=>({cmode:S.cmode,markup:S.markup,tokp:S.tokp,ktokMult:S.ktokMult,price:S.price,shift:S.shift,win:S.win,fee:S.fee,cap:S.cap});
+function agg(P,seg,catId){const C=catId?byId(catId):C_();return MIQ.aggregate(book(C).filter(a=>seg==='all'||a.seg===seg),C,P,PRICING);}
+const P_=()=>({cmode:S.cmode,markup:S.markup,tokp:S.tokp,ktokMult:S.ktokMult,price:S.price,shift:S.shift,win:S.win,fee:S.fee,cap:S.cap,mins:S.mins,speed:S.speed,hourPrice:S.hourPrice,userPrice:S.userPrice,inclHours:S.inclHours,platformFee:S.platformFee,limitPct:S.limitPct});
 
 /* ---------- Helpers ---------- */
 function money(v,d){if(v==null)return 'Unknown';const a=Math.abs(v),sg=v<0?'−':'';let s;
@@ -476,7 +478,7 @@ function renderDetail(){
 function segBtns(el,items,key,withDot){el.innerHTML=items.map(it=>`<button type="button" data-v="${it.id}" aria-pressed="${S[key]===it.id}" style="--mc:${col(it.id)}">${withDot?`<span class="dot" style="background:${S[key]===it.id?'#fff':col(it.id)}"></span>`:''}${it.n}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;segBtns(el,items,key,withDot);render();};}
 function setCat(id,keepSel){
-  S.cat=id;const C=C_();S.price=C.price;S.win=C.win;S.shift=0;S.ktokMult=1;S.tokp=3;S.cmode='action';
+  S.cat=id;const C=C_();S.price=C.price;S.win=C.win;S.shift=0;S.ktokMult=1;S.tokp=3;S.cmode='action';S.mins=C.mins;S.speed='balanced';$('mins').value=S.mins;segBtns($('speed'),SPEEDS,'speed');
   $('cat').value=id;
   const pr=$('price');pr.min=C.pmin;pr.max=C.pmax;pr.step=C.pstep;pr.value=S.price;$('price-l').textContent='Price per '+C.unit;
   const sm=Math.max(.5,Math.min(15,Math.round(C.s*100*.6)));const sh=$('shift');sh.min=-sm;sh.max=sm;sh.step=sm<3?.1:1;sh.value=0;$('shift-l').textContent=C.rate+' change (points)';
@@ -501,7 +503,7 @@ function renderKPIs(T){
     {id:'k1',k:'Seat ARR today',c:'var(--seat)',v:seat,f:money,d:`${fmtInt(rows.reduce((x,r)=>x+r.a.seats,0))} ${C.seatName}s`},
     {id:'k2',k:mName(m)+' ARR',c:col(m),v:cur,f:money,d:`<span class="${cur>=seat?'up':'down'}">${pct(cur/seat-1,1)}</span> vs. seat`},
     {id:'k3',k:'Gross margin',c:mg<.5?'var(--crit)':'var(--good)',v:mg,f:x=>pct0(x),d:`seat model: ${pct0((T.rev.seat-T.cost.seat)/T.rev.seat)}`},
-    {id:'k4',k:'Model token spend / yr',c:'var(--m-effort)',v:T.tok*12,f:money,d:`${(T.att*C.ktok*S.ktokMult*1000/1e9).toFixed(1)}B tokens/mo · ${who}`},
+    (S.model==='allowance'||(S.model==='credit'&&S.cmode==='hours'))?{id:'k4',k:'Agent hours / mo',c:'var(--allowance)',v:T.hours,f:v=>fmtInt(v),d:`${fmtInt(T.included)} included · ${T.capped} accounts at the spend limit`}:{id:'k4',k:'Model token spend / yr',c:'var(--m-effort)',v:T.tok*12,f:money,d:`${(T.att*C.ktok*S.ktokMult*1000/1e9).toFixed(1)}B tokens/mo · ${who}`},
     {id:'k5',k:'Forecast range',c:'var(--c7)',v:1.28*T.cv[m],f:x=>'±'+pct0(x),d:'annual, 80% range'},
     {id:'k6',k:'Accounts pay more / less',c:'var(--c4)',v:null,f:null,d:'vs. today’s seat bill',html:`<span style="color:var(--gain)">${gain}</span> / <span style="color:var(--loss)">${lose}</span>`}];
   if(!$('k1'))$('kpis').innerHTML=k.map(x=>`<div class="kpi" id="kc-${x.id}"><div class="k"><i></i><span></span></div><div class="v" id="${x.id}"></div><div class="d"></div></div>`).join('');
@@ -524,12 +526,12 @@ function renderBridge(T){
   $('bridge-n').textContent=m==='seat'?'Pick another model to see which accounts pay more or less.':`Net ${pct(end/seat-1,1)}. Gains come from heavy users with a high ${C_().rate.toLowerCase()}; losses from light adopters whose seats overstated their usage.`;
 }
 function renderForecast(T){
-  const W=380,H=158,pl=86,pr=30,pt=22,rh=28;let mx=0;
+  const W=380,pl=110,pr=30,pt=22,rh=28,H=pt+rh*MODELS.length+46;let mx=0;
   const rows=MODELS.map(m=>{const v=T.rev[m.id]*12,c=T.cv[m.id]*1.28;mx=Math.max(mx,v*(1+c));return{m,v,lo:v*(1-c),hi:v*(1+c)};});
   mx*=1.05;const X=v=>pl+(W-pl-pr)*v/mx,seat=T.rev.seat*12;
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Annual revenue range by pricing model">`;
-  [0,.25,.5,.75,1].forEach(t=>{const v=t*mx;s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt-8}" y2="${pt+rh*4-6}" stroke="var(--line)"/><text x="${X(v)}" y="${H-4}" text-anchor="middle" class="t-num">${money(v)}</text>`;});
-  s+=`<line x1="${X(seat)}" x2="${X(seat)}" y1="${pt-14}" y2="${pt+rh*4-6}" stroke="var(--seat)" stroke-dasharray="4 3"/><text x="${X(seat)+4}" y="${pt-8}">seat today</text>`;
+  [0,.25,.5,.75,1].forEach(t=>{const v=t*mx;s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt-8}" y2="${pt+rh*MODELS.length-6}" stroke="var(--line)"/><text x="${X(v)}" y="${H-4}" text-anchor="middle" class="t-num">${money(v)}</text>`;});
+  s+=`<line x1="${X(seat)}" x2="${X(seat)}" y1="${pt-14}" y2="${pt+rh*MODELS.length-6}" stroke="var(--seat)" stroke-dasharray="4 3"/><text x="${X(seat)+4}" y="${pt-8}">seat today</text>`;
   rows.forEach((r,i)=>{const yy=pt+12+i*rh,on=r.m.id===S.model;
     s+=`<text x="${pl-10}" y="${yy+4}" text-anchor="end" class="${on?'t-ink':''}" style="font-weight:${on?600:400}">${r.m.n}</text>`;
     s+=`<rect x="${X(r.lo)}" y="${yy-5}" width="${Math.max(2,X(r.hi)-X(r.lo))}" height="10" rx="5" fill="${col(r.m.id)}" opacity="${on?.35:.18}"/>`;
@@ -541,7 +543,7 @@ function renderForecast(T){
 function renderCurve(){
   const C=C_(),W=640,H=240,pl=44,pr=16,pt=14,pb=36,xs=[];for(let i=0;i<=40;i++)xs.push(.25*Math.pow(60,i/40));
   const lines={};MODELS.forEach(m=>lines[m.id]=[]);const B=book(C).filter(a=>(S.seg==='all'||a.seg===S.seg)&&a.flag!=='missing');
-  xs.forEach(tp=>{const P=Object.assign(P_(),{tokp:tp});const r={seat:0,credit:0,hybrid:0,outcome:0},c={seat:0,credit:0,hybrid:0,outcome:0};
+  xs.forEach(tp=>{const P=Object.assign(P_(),{tokp:tp});const r=Object.fromEntries(MODELS.map(m=>[m.id,0])),c=Object.fromEntries(MODELS.map(m=>[m.id,0]));
     B.forEach(a=>{const k=calc(a,C,P);MODELS.forEach(m=>{r[m.id]+=k.rev[m.id];c[m.id]+=k.cost[m.id];});});MODELS.forEach(m=>lines[m.id].push(clamp((r[m.id]-c[m.id])/r[m.id],-.6,1)));});
   const lx=v=>Math.log(v/.25)/Math.log(60),X=v=>pl+(W-pl-pr)*lx(v),ymin=-.6,Y=v=>pt+(H-pt-pb)*(1-(v-ymin)/(1-ymin));
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gross margin by pricing model as model token prices change">`;
@@ -556,8 +558,10 @@ function renderCurve(){
   s+='</svg>';$('curve').innerHTML=s;
   $('curve-l').innerHTML=MODELS.map(m=>`<span><span class="dot" style="background:${col(m.id)}"></span>${mName(m.id)}</span>`).join('');
   const cpt=C.ktok*S.ktokMult*1000*S.tokp/1e6+C.infra;$('tok-h').textContent=`${fmtInt(C.ktok*S.ktokMult*1000)} tokens per ${C.task} · ${priceFmt(cpt)} to serve each`;
-  const note={action:'Per-action credits fix revenue while token cost floats: margin falls as models get pricier.',pass:`Pass-through locks margin at the ${S.markup}% markup (${pct0(S.markup/(100+S.markup))}), but revenue shrinks whenever model prices fall: you resell someone else's tokens.`,byok:'With the customer’s own key, the vendor stops carrying token cost. Margin is flat and high, but revenue is a thin platform fee.'}[S.cmode];
-  $('curve-n').textContent=note+' Seat, hybrid and outcome revenue ignore token prices, so their margins move with model costs.';
+  const note={action:'Per-action credits fix revenue while token cost floats: margin falls as models get pricier.',pass:`Pass-through locks margin at the ${S.markup}% markup (${pct0(S.markup/(100+S.markup))}), but revenue shrinks whenever model prices fall: you resell someone else's tokens.`,byok:'With the customer’s own key, the vendor stops carrying token cost. Margin is flat and high, but revenue is a thin platform fee.',hours:'Agent-hour credits bill time, not tokens: margin falls as models get pricier, and a slower agent bills more hours for the same result.'}[S.cmode];
+  const cph=(C.ktok*S.ktokMult*1000*S.tokp/1e6+C.infra)/(S.mins*(PRICING.speedModes||MIQ.SPEEDS)[S.speed]/60);
+  const hrs=(S.cmode==='hours'||S.model==='allowance')?` At these settings one agent hour costs ${priceFmt(cph)} to serve and you charge ${priceFmt(S.hourPrice)}${cph>S.hourPrice?', so every extra hour loses money':''}.`:'';
+  $('curve-n').textContent=note+hrs+' Seat, hybrid, outcome and seat + allowance revenue ignore token prices, so their margins move with model costs.';
 }
 function renderHeat(){
   const m=S.model,C=C_(),all=book(C).map(a=>({a,c:calc(a,C,P_())}));
@@ -624,11 +628,12 @@ function syncLabels(){const C=C_();
   $('ktok-v').textContent=fmtInt(C.ktok*S.ktokMult*1000);$('tokp-v').textContent='$'+S.tokp.toFixed(2);$('markup-v').textContent=S.markup+'%';$('markup-f').style.display=S.cmode==='pass'?'':'none';
   $('price-v').textContent=priceFmt(S.price);$('shift-v').textContent=(S.shift>=0?'+':'−')+Math.abs(S.shift).toFixed(Math.abs(S.shift)%1?1:0)+' pts → '+pct0(clamp(C.s+S.shift/100,0,1),C.s<.1?1:0)+' avg';
   $('win-v').textContent=S.win+' days';$('fee-v').textContent=S.fee+'%';$('cap-v').textContent=S.cap.toFixed(2)+'×';
+  $('mins-v').textContent=S.mins.toFixed(1)+' min';$('hourPrice-v').textContent='$'+S.hourPrice.toFixed(2)+'/hr';$('userPrice-v').textContent='$'+S.userPrice;$('inclHours-v').textContent=S.inclHours+' hrs';$('platformFee-v').textContent='$'+fmtInt(S.platformFee);$('limitPct-v').textContent=S.limitPct+'%';
   ['ktok','tokp','markup','price','shift','win','fee','cap'].forEach(id=>{});}
 function render(){if(S.tab!=='cockpit')return;syncLabels();paintAll();const T=agg(P_(),S.seg);renderGate(T);renderKPIs(T);renderBridge(T);renderForecast(T);renderCurve();renderHeat();renderAccount();renderSugs();}
 
 /* ---------- Ask the pane ---------- */
-function renderSugs(){const C=C_();const q=[`What if the ${C.rate.toLowerCase()} rises ${C.s<.1?'1':'10'} points?`,'What if token prices drop 50%?','Pass tokens through at cost plus 30%?','Which accounts pay less?','Compare margins','Which categories are ready for outcomes?'];
+function renderSugs(){const C=C_();const q=[`What if the ${C.rate.toLowerCase()} rises ${C.s<.1?'1':'10'} points?`,'What if token prices drop 50%?','Pass tokens through at cost plus 30%?','What if the agent runs 30% slower?','Compare seat + allowance','Which accounts pay less?','Compare margins','Which categories are ready for outcomes?'];
   $('sugs').innerHTML=q.map(x=>`<button type="button">${esc(x)}</button>`).join('');}
 function answer(q){
   const C=C_(),ql=q.toLowerCase(),base=agg(P_(),S.seg),m=S.model==='seat'?'hybrid':S.model;let h='',apply=null;const num=ql.match(/(-?\d+(?:\.\d+)?)/),n=num?parseFloat(num[1]):null;
@@ -636,6 +641,9 @@ function answer(q){
     h=`At $${P.tokp.toFixed(2)} per 1M tokens: `+MODELS.map(x=>`${mName(x.id)} margin ${pct0((base.rev[x.id]-base.cost[x.id])/base.rev[x.id])} → <strong>${pct0((T.rev[x.id]-T.cost[x.id])/T.rev[x.id])}</strong>`).join('; ')+`. Token spend: ${money(base.tok*12)} → ${money(T.tok*12)} a year.`;if(S.cmode==='pass')h+=` Pass-through credit revenue moves with it: ${money(base.rev.credit*12)} → ${money(T.rev.credit*12)}.`;apply=()=>{S.tokp=Math.round(P.tokp*4)/4;$('tokp').value=S.tokp;};}
   else if(/pass|markup|cost.plus|resell/.test(ql)){const mk=n!=null?n:30;const T=agg(Object.assign(P_(),{cmode:'pass',markup:mk}),S.seg),A=agg(Object.assign(P_(),{cmode:'action'}),S.seg);
     h=`Passing tokens through at cost +${mk}% makes credit ARR <strong>${money(T.rev.credit*12)}</strong> (vs. ${money(A.rev.credit*12)} at $0.10 per action), with margin fixed at ${pct0(mk/(100+mk))}. Easy to explain and safe from model price spikes, but you give up the value premium and revenue falls as models get cheaper.`;apply=()=>{S.cmode='pass';S.markup=mk;$('markup').value=mk;segBtns($('cmode'),CMODES,'cmode');};}
+  else if(/(slower|faster)/.test(ql)){const f=/slower/.test(ql)?1+(n||30)/100:1/(1+(n||30)/100);const P=Object.assign(P_(),{mins:S.mins*f});const T=agg(P,S.seg),Bh=agg(Object.assign(P_(),{cmode:'hours'}),S.seg),Th=agg(Object.assign(P,{cmode:'hours'}),S.seg);
+    h=`If the agent takes ${(S.mins*f).toFixed(1)} minutes per ${C.task} instead of ${S.mins.toFixed(1)}: agent-hour credit ARR ${money(Bh.rev.credit*12)} → <strong>${money(Th.rev.credit*12)}</strong>, seat + allowance ${money(base.rev.allowance*12)} → <strong>${money(T.rev.allowance*12)}</strong>. Outcome ARR stays at ${money(base.rev.outcome*12)}: the customer gets the same results either way. Time-based meters pay the vendor more for a slower agent; outcome meters don't.`;apply=()=>{S.mins=Math.round(P.mins*10)/10;$('mins').value=S.mins;};}
+  else if(/allowance|agent hour|quick/.test(ql)){const T=agg(P_(),S.seg);h=`Seat + allowance ARR is <strong>${money(T.rev.allowance*12)}</strong> (${pct(T.rev.allowance/T.rev.seat-1,1)} vs. seat) with ${pct0((T.rev.allowance-T.cost.allowance)/T.rev.allowance)} margin. The book uses ${fmtInt(T.hours)} agent hours a month against ${fmtInt(T.included)} included; ${T.capped} accounts hit the admin spend limit. Predictable for the buyer, but it still prices effort, not results.`;}
   else if(/own key|byok|bring/.test(ql)){const T=agg(Object.assign(P_(),{cmode:'byok'}),S.seg);h=`With customers on their own model keys, credit ARR is <strong>${money(T.rev.credit*12)}</strong> and customers pay ${money(T.custTok*12)} a year directly to model providers. Vendor margin is ${pct0((T.rev.credit-T.cost.credit)/T.rev.credit)}.`;apply=()=>{S.cmode='byok';segBtns($('cmode'),CMODES,'cmode');};}
   else if(/(rate|success|resolution|win|fix|accept|overturn)/.test(ql)&&n!=null){const d=(/(drop|fall|down|lower)/.test(ql)?-1:1)*Math.abs(n);const P=Object.assign(P_(),{shift:clamp(S.shift+d,-15,15)});const T=agg(P,S.seg);
     h=`${C.rate} ${d>0?'+':''}${d} points: outcome ARR ${money(base.rev.outcome*12)} → <strong>${money(T.rev.outcome*12)}</strong>; hybrid ${money(base.rev.hybrid*12)} → <strong>${money(T.rev.hybrid*12)}</strong>. Seat and credit revenue do not move, which is why vendors with improving agents push toward outcomes.`;apply=()=>{S.shift=P.shift;$('shift').value=S.shift;};}
@@ -698,9 +706,9 @@ load().then(()=>{
 const opts=CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('cat').innerHTML=opts;$('labcat').innerHTML=opts;
 $('cat').onchange=e=>{setCat(e.target.value);render();};
 $('labcat').onchange=e=>{S.labCat=e.target.value;renderLab();};
-segBtns($('model'),MODELS,'model',true);segBtns($('segf'),SEGS,'seg');
-[['ktok','ktokMult'],['tokp','tokp'],['markup','markup'],['price','price'],['shift','shift'],['win','win'],['fee','fee'],['cap','cap']].forEach(([id,k])=>$(id).addEventListener('input',()=>{S[k]=parseFloat($(id).value);render();}));
-$('markup').value=S.markup;$('fee').value=S.fee;$('cap').value=S.cap;
+segBtns($('model'),MODELS,'model',true);segBtns($('segf'),SEGS,'seg');segBtns($('speed'),SPEEDS,'speed');
+[['ktok','ktokMult'],['tokp','tokp'],['markup','markup'],['price','price'],['shift','shift'],['win','win'],['fee','fee'],['cap','cap'],['mins','mins'],['hourPrice','hourPrice'],['userPrice','userPrice'],['inclHours','inclHours'],['platformFee','platformFee'],['limitPct','limitPct']].forEach(([id,k])=>$(id).addEventListener('input',()=>{S[k]=parseFloat($(id).value);render();}));
+$('markup').value=S.markup;$('fee').value=S.fee;$('cap').value=S.cap;$('hourPrice').value=S.hourPrice;$('userPrice').value=S.userPrice;$('inclHours').value=S.inclHours;$('platformFee').value=S.platformFee;$('limitPct').value=S.limitPct;
 $('heat').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;S.sel=b.dataset.id;renderHeat();renderAccount();});
 const tip=$('tip');
 document.addEventListener('mousemove',e=>{const b=e.target.closest('[data-tip]');if(!b){tip.style.opacity=0;return;}tip.innerHTML=b.dataset.tip;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,window.innerWidth-290)+'px';tip.style.top=(e.clientY+14)+'px';});

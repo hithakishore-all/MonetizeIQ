@@ -149,3 +149,42 @@ test('config check names the missing setting and the doc step', async () => {
   assert.match(r.warnings[0], /SLACK_APP_TOKEN.*SETUP_SLACK\.md/);
   assert.equal(r.slackEnabled, false);
 });
+
+test('agent hours and seat + allowance: math, parameters and approval', async () => {
+  const MIQ = require('../public/engine.js');
+  const C = { tau: 4, excl: 0, disp: 0, ktok: 0, infra: 0, seatPrice: 100, actions: 1, price: 1, win: 0, mins: 6 };
+  const P = Object.assign(MIQ.defaults(C, {}), { hourPrice: 3, userPrice: 20, inclHours: 8, platformFee: 250, limitPct: 100, speed: 'balanced', cmode: 'hours' });
+  // 10 users, 1,000 tasks x 6 min = 100 hours; 80 included; 20 over x $3 = $60; subscription 10 x 20 + 250 = $450
+  const c = MIQ.calc({ seats: 10, att: 1000, s: 0.5, flag: null }, C, P, {});
+  assert.equal(Math.round(c.hours), 100);
+  assert.equal(Math.round(c.rev.credit), 300);
+  assert.equal(Math.round(c.rev.allowance), 510);
+  const capped = MIQ.calc({ seats: 10, att: 1000, s: 0.5, flag: null }, C, Object.assign({}, P, { limitPct: 10 }), {});
+  assert.equal(Math.round(capped.rev.allowance), 495, 'overage stops at the admin limit (10% of $450)');
+  const fast = MIQ.calc({ seats: 10, att: 1000, s: 0.5, flag: null }, C, Object.assign({}, P, { speed: 'fast' }), {});
+  assert.ok(fast.hours < c.hours, 'fast mode burns fewer agent hours');
+
+  const r = await get('/api/book/support?cmode=hours&speed=smart&mins=2');
+  assert.equal(r.status, 200);
+  assert.ok(r.body.annual.allowance > 0 && r.body.agentHoursMonthly > 0);
+  assert.equal((await get('/api/book/support?speed=turbo')).status, 400);
+  const a = scen(6);
+  const ok = await post('/api/decisions', { accountId: a.id, model: 'allowance', approverId: a.ownerId });
+  assert.equal(ok.status, 201);
+});
+
+test('static demo API gives the same answers as the server', async () => {
+  const { createStaticApi } = require('../public/static-api.js');
+  const catalog = (await get('/api/catalog')).body, owners = (await get('/api/owners')).body;
+  const events = {};
+  for (let n = 1; n <= 10; n++) events[scen(n).id] = (await get(`/api/accounts/${scen(n).id}/events`)).body;
+  const api = createStaticApi({ demoToday: '2026-11-18', catalog, owners, accounts, events });
+  for (let n = 1; n <= 10; n++) {
+    const id = scen(n).id;
+    assert.deepEqual(await api.request(`/api/accounts/${id}/recommendation`), (await get(`/api/accounts/${id}/recommendation`)).body, `scenario ${n}`);
+  }
+  const a = scen(3);
+  await assert.rejects(api.request('/api/decisions', { method: 'POST', body: JSON.stringify({ accountId: a.id, model: 'outcome', approverId: a.ownerId }) }), e => e.status === 409 && e.code === 'readiness_gate');
+  const h = (await get('/api/health')).body;
+  assert.equal((await api.request('/api/health')).demoToday, h.demoToday);
+});

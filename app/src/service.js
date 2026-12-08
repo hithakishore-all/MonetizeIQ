@@ -9,7 +9,8 @@ class HttpError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
-const NUM_PARAMS = { markup: [0, 300], tokp: [0.05, 60], ktokMult: [0.1, 5], price: [0, 100000], shift: [-30, 30], win: [0, 365], fee: [0, 100], cap: [1, 10] };
+const NUM_PARAMS = { markup: [0, 300], tokp: [0.05, 60], ktokMult: [0.1, 5], price: [0, 100000], shift: [-30, 30], win: [0, 365], fee: [0, 100], cap: [1, 10],
+  mins: [0.05, 240], hourPrice: [0, 100], userPrice: [0, 1000], inclHours: [0, 200], platformFee: [0, 100000], limitPct: [0, 1000] };
 
 function createService(store) {
   async function category(id) {
@@ -23,8 +24,12 @@ function createService(store) {
     const P = MIQ.defaults(cat, pricing);
     if (!raw) return P;
     if (raw.cmode != null) {
-      if (!['action', 'pass', 'byok'].includes(raw.cmode)) throw new HttpError(400, 'bad_param', 'cmode must be action, pass or byok.');
+      if (!MIQ.CMODES.includes(raw.cmode)) throw new HttpError(400, 'bad_param', 'cmode must be one of ' + MIQ.CMODES.join(', ') + '.');
       P.cmode = raw.cmode;
+    }
+    if (raw.speed != null) {
+      if (!Object.keys(MIQ.SPEEDS).includes(raw.speed)) throw new HttpError(400, 'bad_param', 'speed must be fast, balanced or smart.');
+      P.speed = raw.speed;
     }
     for (const [k, [lo, hi]] of Object.entries(NUM_PARAMS)) {
       if (raw[k] == null || raw[k] === '') continue;
@@ -63,6 +68,7 @@ function createService(store) {
       grossMargin: Object.fromEntries(MIQ.MODELS.map(m => [m, Number(T.margin[m].toFixed(4))])),
       forecastRange: Object.fromEntries(MIQ.MODELS.map(m => [m, Number((1.28 * T.cv[m]).toFixed(4))])),
       tokenSpendAnnual: Math.round(T.tok * 12),
+      agentHoursMonthly: Math.round(T.hours), includedHoursMonthly: Math.round(T.included), accountsAtOverageLimit: T.capped,
       accounts: T.rows.length, excludedMissingSignal: T.excluded
     };
   }
@@ -82,22 +88,15 @@ function createService(store) {
   async function approve(body, actor) {
     const { accountId, model, approverId } = body || {};
     if (!accountId || typeof accountId !== 'string') throw new HttpError(400, 'bad_request', 'accountId is required.');
-    if (!MIQ.MODELS.includes(model)) throw new HttpError(400, 'bad_request', 'model must be seat, credit, hybrid or outcome.');
+    if (!MIQ.MODELS.includes(model)) throw new HttpError(400, 'bad_request', 'model must be one of ' + MIQ.MODELS.join(', ') + '.');
     if (!approverId || typeof approverId !== 'string') throw new HttpError(400, 'bad_request', 'approverId is required.');
     const d = await accountDetail(accountId);
     const owners = await store.owners();
     if (!owners.find(o => o.id === approverId)) throw new HttpError(400, 'unknown_approver', `No owner "${approverId}".`);
-    if (approverId !== d.account.ownerId) {
-      await store.recordAudit(actor || approverId, 'approval_refused', accountId, { reason: 'not_owner', approverId, model });
-      throw new HttpError(403, 'not_owner', `Only the account owner (${d.owner ? d.owner.name : d.account.ownerId}) can approve pricing for ${d.account.name}.`);
-    }
-    if (d.recommendation.status !== 'ok') {
-      await store.recordAudit(actor || approverId, 'approval_refused', accountId, { reason: d.recommendation.code, model });
-      throw new HttpError(409, d.recommendation.code, d.recommendation.reason);
-    }
-    if (model === 'outcome' && d.recommendation.gateBlocksOutcome) {
-      await store.recordAudit(actor || approverId, 'approval_refused', accountId, { reason: 'readiness_gate', model });
-      throw new HttpError(409, 'readiness_gate', `Pure outcome pricing is blocked: readiness ${d.recommendation.readiness} is below the gate.`);
+    const chk = MIQ.approvalCheck(d, model, approverId);
+    if (chk) {
+      await store.recordAudit(actor || approverId, 'approval_refused', accountId, { reason: chk.auditReason, approverId, model });
+      throw new HttpError(chk.status, chk.code, chk.message);
     }
     const key = body.idempotencyKey && String(body.idempotencyKey).slice(0, 120) || `${accountId}:${model}:${approverId}`;
     const { decision, created } = await store.saveDecision({ key, accountId, model, approverId,

@@ -9,11 +9,12 @@
 const { App, LogLevel } = require('@slack/bolt');
 
 const money = v => v == null ? 'unknown' : '$' + Math.round(v).toLocaleString('en-US');
-const NAMES = { seat: 'Seat', credit: 'Credit', hybrid: 'Hybrid', outcome: 'Outcome' };
+const MIQ = require('../public/engine.js');
+const NAMES = MIQ.MODEL_NAMES;
 
 function accountBlocks(d) {
   const r = d.recommendation, a = d.account;
-  const bills = ['seat', 'credit', 'hybrid', 'outcome'].map(m => `${NAMES[m]}: *${money(d.bills[m])}*/mo`).join('   ');
+  const bills = MIQ.MODELS.map(m => `${NAMES[m]}: *${money(d.bills[m])}*/mo`).join('   ');
   const head = r.status === 'ok'
     ? `*Recommended: ${NAMES[r.model]}* (${r.path}, readiness ${r.readiness})\n${r.reason}`
     : `*Recommendation withheld* (${r.code.replace('_', ' ')})\n${r.reason}`;

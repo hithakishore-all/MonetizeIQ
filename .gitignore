@@ -6,3 +6,4 @@ app/.env
 .DS_Store
 docs/media/*.part.mp4
 /tmp/
+app/dist-static/

@@ -1,10 +1,10 @@
 # MonetizeIQ
 
-> **© 2026 Hitha Kishore. All rights reserved.** Shared for portfolio viewing only. No copying, reuse or derivative work without written permission. See [LICENSE](LICENSE).
+> **© 2026 Hitha Kishore. All rights reserved.** Shared for portfolio viewing, and you may run it locally to evaluate it. No other copying, reuse or derivative work without written permission (hitha.kishore@gmail.com). See [LICENSE](LICENSE).
 
 **Price the work, not the seat.**
 
-MonetizeIQ is a pricing decision cockpit for AI and SaaS companies moving customers from seat pricing to credit, hybrid and outcome pricing. For one book of customers it shows what each model does to revenue, gross margin, AI token cost, forecast confidence and every customer's bill. It also says which workflows are ready for outcome pricing at all, and it refuses to recommend outcome pricing where the result can't be credited to the AI.
+MonetizeIQ is a pricing decision cockpit for AI and SaaS companies moving customers from seat pricing to credit, agent-hour, hybrid and outcome pricing. For one book of customers it shows what each of five models (seat, credit, hybrid, outcome, and seat + agent-hour allowance) does to revenue, gross margin, AI token cost, forecast confidence and every customer's bill. It also says which workflows are ready for outcome pricing at all, and it refuses to recommend outcome pricing where the result can't be credited to the AI.
 
 It runs as a web console and a Slack bot that share one pricing engine, backed by Postgres or by an offline snapshot of the same data.
 
@@ -53,6 +53,7 @@ Billing platforms can now meter and invoice any model. The decision of which mod
 | --- | --- |
 | Outcomes need proof | Each AI category has an outcome unit, a signal source, a validation rule and an audit trail. |
 | Not every workflow is ready | A readiness score (binary result, attributable to the AI, trusted record, known quickly) gates outcome pricing. Below 60, pure outcome is never recommended. |
+| Time is not value | Agent-hour pricing is modeled side by side with outcomes, so you can see a slower agent earn more hours for the same result. |
 | Unknown is not zero | Accounts with no outcome signal show "unknown" and are left out of totals. |
 | Stale data doesn't get quoted | Recommendations on usage data older than 45 days are withheld. |
 | People decide | Only an account's owner can approve. Approving records a decision; it never changes billing. |
@@ -78,6 +79,7 @@ No git? On the repo page choose **Code → Download ZIP**, unzip it, and run the
 | Mode | Command (in `app/`) | Needs | Use it for |
 | --- | --- | --- | --- |
 | Offline | `npm run offline` | Node only | Demos, trying it out, tests |
+| Static (in-browser) | `npm run build:static`, then host `app/dist-static/` anywhere | Node to build only | The public live demo: the same console and engine, answering the API in the browser |
 | Offline + Slack | `npm run offline` with Slack tokens in `app/.env` | A Slack workspace where you can install apps | Showing the Slack flow without a database |
 | Live | `npm run db:setup` once, then `npm start` | Postgres 14+ | The real store: decisions and audit rows persist |
 
@@ -88,12 +90,12 @@ Offline mode uses `app/fixtures/snapshot.json`, which is generated from the same
 | Tab | What you do there |
 | --- | --- |
 | **Market map** | See the four ways to meter AI (effort, work completed, outcome event, outcome lift) and 12 AI categories across industries. Click a category for its outcome unit, formula, metrics, signal source, validation rule, audit trail, market pricing today and recommended path. The readiness map plots every category by "can you measure it" and "can you credit the AI". |
-| **Pricing cockpit** | Pick a category and a pricing model. Move the sliders for tokens per task, model price, credit terms (per action, token pass-through, customer's own key), price per outcome, success rate, verification window, hybrid fee and cap. Read the KPI tiles, revenue bridge, forecast range, token-economics curve and book heatmap. Click a square in the heatmap to open that account. |
+| **Pricing cockpit** | Pick a category and one of five pricing models. Move the sliders for tokens per task, model price, agent working minutes per task and agent mode (Fast, Balanced, Smart), credit terms (per action, agent hours, token pass-through, customer's own key), price per agent hour, price per outcome, success rate, verification window, seat + allowance terms (per-user fee, included hours, platform fee, admin spend limit), hybrid fee and cap. Read the KPI tiles, revenue bridge, forecast range, token-economics curve and book heatmap. Click a square in the heatmap to open that account. |
 | **Account panel** (bottom of the cockpit) | The recommendation with its guardrails, an **Acting as** picker and **Approve Seat / Credit / Hybrid / Outcome** buttons, the monthly bill under each model, the outcome funnel, a renewal talk track and the audit trail of stored outcome events (**Copy as CSV**). |
 | **Outcome lab** | Turn what the AI changes into dollars (for example fewer parts per job and fewer avoidable dispatches in service intelligence), set how much is credited to the AI and the vendor's share, and see value created, the vendor fee, what the customer keeps, and the evidence an invoice needs. |
 | **Scenarios** | Ten demo records, one click each. Each opens the cockpit on the account that proves one behavior. |
 
-**Ask the pane** in the cockpit answers what-if questions ("What if token prices drop 50%?", "Which accounts pay less?") from the same engine. Answers are rule-based, not a live model, and many offer **Apply to the pane**.
+**Ask the pane** in the cockpit answers what-if questions ("What if token prices drop 50%?", "What if the agent runs 30% slower?", "Compare seat + allowance", "Which accounts pay less?") from the same engine. Answers are rule-based, not a live model, and many offer **Apply to the pane**.
 
 ![Pricing cockpit](docs/screenshots/02-pricing-cockpit.png)
 
@@ -159,8 +161,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | Data generator (`data/generate_data.py`) | `data/catalog.json` | Accounts, outcome events, SQL seed, offline snapshot | Deterministic; fictional names and `.example` emails only |
 | Store (`app/src/stores/`) | Postgres views `v_account_book`, `v_outcome_evidence`, or the snapshot | Normalized accounts and events | App role is read-only except for decisions and the audit log |
-| Engine (`app/public/engine.js`) | An account, its category, scenario parameters | Revenue, cost, margin and funnel under each model; book totals; forecast ranges | Missing signal returns `null`, never 0 |
+| Engine (`app/public/engine.js`) | An account, its category, scenario parameters | Revenue, cost, margin, agent hours and funnel under each of the five models; book totals; forecast ranges; approval rules | Missing signal returns `null`, never 0 |
 | Recommender (`recommend` in the engine) | Engine output and readiness | One model with a reason, or "withheld" | Readiness gate (60), freshness limit (45 days), light-adopter hybrid floor |
+| Static demo API (`app/public/static-api.js`) | A data snapshot built by `npm run build:static` | The same API answers in the browser | Uses the engine's approval rules; a test checks it matches the server |
 | Approval (`app/src/service.js`) | Recommendation, owner list | A decision row and audit entries | Owner only; refuses withheld and gate-blocked choices; idempotent |
 
 More detail, including the data model and event catalog: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -200,7 +203,7 @@ Settings live in `app/.env` (copy `app/.env.example`). Environment variables win
 | `SLACK_APP_TOKEN` | none | App-level token with `connections:write`, starts with `xapp-`. |
 | `SLACK_APPROVERS` | none | Slack user IDs mapped to owners who may approve, e.g. `U01ABC=riley,U02DEF=jordan`. |
 
-Database settings, in `monetizeiq.app_config`: `demo_today` (the pinned date freshness is measured from, `2026-11-18`), `catalog_version` and `catalog_meta`. Pricing settings in `data/catalog.json` → `pricing`: `creditPerAction` ($0.10), `byokPerAction` ($0.03), `defaultTokenPrice` ($3 per 1M tokens), `staleDays` (45), `readinessGate` (60).
+Database settings, in `monetizeiq.app_config`: `demo_today` (the pinned date freshness is measured from, `2026-11-18`), `catalog_version` and `catalog_meta`. Pricing settings in `data/catalog.json` → `pricing`: `creditPerAction` ($0.10), `byokPerAction` ($0.03), `defaultTokenPrice` ($3 per 1M tokens), `hourPrice` ($3 per agent hour), `speedModes` (Fast 0.6, Balanced 1, Smart 1.8; assumptions, since Amazon Quick doesn't publish its mode rates), `allowance` (per-user fee $20, 8 included hours per user, $250 platform fee per account, overage limit 100% of the subscription; modeled on [Amazon Quick's published plans](https://aws.amazon.com/quick/pricing/)), `staleDays` (45), `readinessGate` (60). Each category also sets `mins`, the agent's working minutes per task.
 
 ## HTTP API
 
@@ -215,9 +218,9 @@ All responses are JSON. Errors return `{ "error": "<code>", "message": "<what to
 | `GET /api/accounts/:id` | Account, owner, profile, monthly bills by model, recommendation |
 | `GET /api/accounts/:id/events` | Stored outcome events, newest first, with evidence IDs |
 | `GET /api/accounts/:id/recommendation` | Recommendation (also writes an audit entry) |
-| `GET /api/book/:category` | Annual revenue, gross margin and forecast range per model. Query parameters: `cmode`, `markup`, `tokp`, `ktokMult`, `price`, `shift`, `win`, `fee`, `cap` |
+| `GET /api/book/:category` | Annual revenue, gross margin and forecast range per model, plus agent hours used and included. Query parameters: `cmode` (`action`, `hours`, `pass`, `byok`), `speed` (`fast`, `balanced`, `smart`), `markup`, `tokp`, `ktokMult`, `mins`, `hourPrice`, `price`, `shift`, `win`, `fee`, `cap`, `userPrice`, `inclHours`, `platformFee`, `limitPct` |
 | `GET /api/readiness` | Categories ranked by outcome readiness |
-| `POST /api/decisions` | Body `{ accountId, model, approverId, idempotencyKey? }`. 201 created, 200 repeat, 403 not the owner, 409 withheld or blocked by the readiness gate |
+| `POST /api/decisions` | Body `{ accountId, model, approverId, idempotencyKey? }`, where `model` is `seat`, `credit`, `hybrid`, `outcome` or `allowance`. 201 created, 200 repeat, 403 not the owner, 409 withheld or blocked by the readiness gate |
 | `GET /api/decisions` | Recent decisions |
 | `GET /api/audit` | Recent audit entries |
 
@@ -228,7 +231,7 @@ cd app
 npm test
 ```
 
-`npm test` starts the real server in offline mode on a free port and walks the whole workflow through the API: health, catalog, accounts, book math (including the pass-through margin identity), every guardrail scenario, owner-only and idempotent approvals, audit entries, bad-input errors, the Slack message format and the configuration checks. 14 tests.
+`npm test` starts the real server in offline mode on a free port and walks the whole workflow through the API: health, catalog, accounts, book math (including the pass-through margin identity), every guardrail scenario, owner-only and idempotent approvals, audit entries, bad-input errors, the Slack message format, the configuration checks, agent-hour and seat + allowance math, and a parity check that the in-browser demo API gives the same answers as the server. 16 tests.
 
 Regenerate the data and confirm it is byte-identical: `python3 data/generate_data.py` (run twice and compare). Re-record the walkthrough video after UI changes: `cd app && make video`.
 
@@ -250,9 +253,9 @@ monetizeiq/
 ├── app/
 │   ├── package.json, package-lock.json, .env.example, slack-manifest.yml, Makefile
 │   ├── fixtures/snapshot.json  generated offline data
-│   ├── public/                 web console (index.html) and the shared engine (engine.js)
+│   ├── public/                 web console (index.html), the shared engine (engine.js), the in-browser API (static-api.js)
 │   ├── src/                    index.js, config.js, server.js, service.js, slack.js, stores/
-│   ├── scripts/                db-setup.js, video/ (walkthrough recorder)
+│   ├── scripts/                db-setup.js, build-static.js, static/ (portfolio video section), video/ (walkthrough recorder)
 │   └── test/smoke.test.js
 └── docs/
     ├── SETUP_POSTGRES.md, SETUP_SLACK.md, ARCHITECTURE.md, TROUBLESHOOTING.md
@@ -292,4 +295,4 @@ Full tables: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## License
 
-© 2026 Hitha Kishore. All rights reserved. This repository is shared for portfolio viewing only; no permission is granted to copy, modify, distribute or use it without written consent. See [LICENSE](LICENSE). Versions published before December 7, 2026 were released under Apache 2.0.
+© 2026 Hitha Kishore. All rights reserved. This repository is shared for portfolio viewing, and you may run it locally for personal evaluation. Any other use, including copying, modifying or distributing it, needs written permission (hitha.kishore@gmail.com). See [LICENSE](LICENSE). Versions published before December 7, 2026 were released under Apache 2.0.

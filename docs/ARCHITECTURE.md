@@ -8,7 +8,8 @@
 | Data generator | `data/generate_data.py` | Deterministically builds accounts and outcome events, the SQL seed and the offline snapshot |
 | Database | `db/01_setup.sql` … `db/05_grants.sql` | Schema, tables, governed views, seed, least-privilege grants |
 | Stores | `app/src/stores/offline.js`, `postgres.js`, `common.js` | Two interchangeable stores with one interface; both return the same shapes |
-| Engine | `app/public/engine.js` | Pricing math and guardrails, loaded by Node and by the browser |
+| Engine | `app/public/engine.js` | Pricing math, guardrails and approval rules, loaded by Node and by the browser |
+| Static demo API | `app/public/static-api.js`, `app/scripts/build-static.js` | Answers the API routes in the browser from a snapshot, for the public live demo |
 | Service | `app/src/service.js` | Business rules shared by the API and Slack: parameter validation, recommendations, owner-only approval |
 | Web server | `app/src/server.js`, `app/src/index.js` | Express API and static console; configuration checks; clean shutdown |
 | Slack bot | `app/src/slack.js`, `app/slack-manifest.yml` | Bolt in Socket Mode: `/monetize`, mentions, Approve button |
@@ -24,7 +25,7 @@
 | `owners` | `id`, `name`, `email`, `role` | Fictional; `.example` emails |
 | `accounts` | `id`, `category_id`, `segment`, `seats`, `tasks_per_month`, `success_rate`, `usage_as_of`, `owner_id`, `data_flag`, `scenario` | `data_flag` is `stale`, `missing` or null |
 | `outcome_events` | `event_id`, `account_id`, `source_record`, `occurred_at`, `tokens`, `cost_to_serve`, `status`, `reason`, `rule_version`, `billed`, `evidence_id` | Append-only |
-| `decisions` | `id`, `idempotency_key` (unique), `account_id`, `model`, `approver_id`, `inputs` (jsonb) | Written only by an owner's approval |
+| `decisions` | `id`, `idempotency_key` (unique), `account_id`, `model` (`seat`, `credit`, `hybrid`, `outcome`, `allowance`), `approver_id`, `inputs` (jsonb) | Written only by an owner's approval |
 | `audit_log` | `id`, `at`, `actor`, `action`, `account_id`, `detail` (jsonb) | Every recommendation shown or withheld, refusal and decision |
 
 ### Governed views
@@ -62,7 +63,10 @@ For an account with `att` tasks a month at success rate `s`:
 - cost to serve = att × (tokens per task × model price + infrastructure cost per task)
 - **Seat** = seats × seat price
 - **Credit, per action** = att × actions per task × $0.10; **pass-through** = cost to serve × (1 + markup); **customer's own key** = att × actions × $0.03, and the vendor's cost excludes model tokens
+- **Credit, agent hours** = agent hours × price per hour, where agent hours = att × working minutes per task ÷ 60 × mode factor (Fast 0.6, Balanced 1, Smart 1.8)
 - **Outcome** = billable × price per outcome (null when the outcome signal is missing)
+- **Seat + allowance** = users × per-user fee + platform fee + min(overage hours × price per hour, subscription × limit %), where overage hours = max(0, agent hours − users × included hours per user). Modeled on Amazon Quick's published plans (Dec 2026).
+- An agent hour's cost to serve = (tokens per task × model price + infrastructure per task) ÷ hours per task. The console shows it next to the price per hour, so a losing hourly price is visible.
 - **Hybrid** = min(max(outcome, fee), max(fee, seat × cap)), fee = seat × fee %
 - Forecast range (80%) = ±1.28 × CV, where CV combines task-volume and success-rate variability
 
@@ -130,6 +134,8 @@ Withheld recommendations have `status: "withheld"`, `model: null` and `code` of 
 | Offline and live stores with one interface | The demo runs anywhere; tests use the real server without a database. |
 | Generated seed for both stores | Offline and live show identical data; the generator is deterministic. |
 | Readiness gate in the engine, enforced again at approval | A UI bug can't approve a blocked choice. |
+| Approval rules in the engine | The server, Slack and the in-browser demo refuse the same things with the same messages. |
+| Agent hours modeled beside outcomes | Time-based meters reward a slower agent; showing both makes the trade-off visible. |
 | Missing signal is `null`, not 0 | A missing integration must never read as a customer who pays nothing. |
 | Approvals record decisions only | Pricing changes belong in a billing platform with its own controls. |
 | Pinned demo date | Freshness checks and screenshots stay reproducible. |
